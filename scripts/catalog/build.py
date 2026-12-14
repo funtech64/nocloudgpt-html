@@ -29,18 +29,10 @@ STATIC_SITEMAP_PATHS = [
     "/models/pricing.html",
     "/models/quote.html",
     "/models/deploy/",
-    "/models/deploy/index.html",
     "/models/deploy/lightsail-guide.html",
     "/models/deploy/on-premise.html",
-    "/models/deploy/ollama-openwebui.html",
     "/models/compare/",
-    "/models/compare/index.html",
-    "/models/compare/llama-vs-mistral.html",
-    "/models/compare/llama-vs-deepseek.html",
-    "/models/compare/llama-vs-qwen.html",
-    "/models/compare/local-vs-cloud-ai.html",
     "/models/chatgpt-alternatives/",
-    "/models/chatgpt-alternatives/index.html",
 ]
 
 
@@ -523,10 +515,15 @@ def write_sitemap(
     urls: list[str] = []
 
     for p in STATIC_SITEMAP_PATHS:
-        if p.endswith(".html"):
-            urls.append(f"{SITE}{p if p.startswith('/') else '/' + p}")
-        else:
-            urls.append(f"{SITE}{p}")
+        # Directory index files have one public canonical: the trailing-slash URL.
+        if not p.startswith("/") or p.endswith("/index.html"):
+            raise ValueError(f"Noncanonical static sitemap path: {p}")
+        local = ROOT / p.lstrip("/")
+        if p.endswith("/"):
+            local = local / "index.html"
+        if not local.is_file():
+            raise ValueError(f"Missing static sitemap page: {p}")
+        urls.append(f"{SITE}{p}")
 
     for f in families:
         if f.get("seoEligible"):
