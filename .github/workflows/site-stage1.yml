@@ -8,6 +8,7 @@ on:
       - 'services.html'
       - 'contact.html'
       - 'pricing.html'
+      - 'sitemap.xml'
       - 'styles.css'
       - 'brand/**'
       - 'models/**'
