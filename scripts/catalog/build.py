@@ -7,7 +7,6 @@ import json
 import re
 import sys
 import xml.etree.ElementTree as ET
-from datetime import date
 from html import escape
 from pathlib import Path
 
@@ -25,14 +24,6 @@ STATIC_SITEMAP_PATHS = [
     "/software.html",
     "/pricing.html",
     "/contact.html",
-    "/models/",
-    "/models/pricing.html",
-    "/models/quote.html",
-    "/models/deploy/",
-    "/models/deploy/lightsail-guide.html",
-    "/models/deploy/on-premise.html",
-    "/models/compare/",
-    "/models/chatgpt-alternatives/",
 ]
 
 
@@ -506,17 +497,14 @@ def write_catalog_landing(manifest: dict) -> Path:
     return out_path
 
 
-def write_sitemap(
-    manifest: dict,
-    families: list[dict],
-    models: list[dict],
-) -> Path:
-    today = date.today().isoformat()
+def write_sitemap() -> Path:
+    # The public /models/ tree moved to ColorsChat. Keep building local
+    # fallback files, but only advertise canonical pages on this host.
     urls: list[str] = []
 
     for p in STATIC_SITEMAP_PATHS:
         # Directory index files have one public canonical: the trailing-slash URL.
-        if not p.startswith("/") or p.endswith("/index.html"):
+        if not p.startswith("/") or p.endswith("/index.html") or p.startswith("/models/"):
             raise ValueError(f"Noncanonical static sitemap path: {p}")
         local = ROOT / p.lstrip("/")
         if p.endswith("/"):
@@ -525,34 +513,12 @@ def write_sitemap(
             raise ValueError(f"Missing static sitemap page: {p}")
         urls.append(f"{SITE}{p}")
 
-    for f in families:
-        if f.get("seoEligible"):
-            urls.append(f"{SITE}/models/{f['slug']}/")
-
-    # Preserve Terminal Glass cloud marketing lanes in sitemap (not overwritten by catalog build).
-    models_dir = ROOT / "models"
-    for child in sorted(models_dir.iterdir()):
-        if child.is_dir() and child.name.endswith("-cloud") and (child / "index.html").is_file():
-            urls.append(f"{SITE}/models/{child.name}/")
-
-    for m in models:
-        if m.get("seoEligible") and not m.get("noindex"):
-            urls.append(f"{SITE}/models/model/{m['canonicalSlug']}/")
-
-    # chatgpt-alternatives subpages — preserve from existing sitemap pattern
-    alt_dir = ROOT / "models" / "chatgpt-alternatives"
-    if alt_dir.is_dir():
-        for child in sorted(alt_dir.iterdir()):
-            if child.is_dir() and (child / "index.html").is_file():
-                urls.append(f"{SITE}/models/chatgpt-alternatives/{child.name}/")
-
     urls = sorted(set(urls))
 
     urlset = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for loc in urls:
         url_el = ET.SubElement(urlset, "url")
         ET.SubElement(url_el, "loc").text = loc
-        ET.SubElement(url_el, "lastmod").text = today
 
     tree = ET.ElementTree(urlset)
     ET.indent(tree, space="  ")
@@ -605,7 +571,7 @@ def main() -> int:
                     pass
 
     landing = write_catalog_landing(manifest)
-    sitemap = write_sitemap(manifest, families, models)
+    sitemap = write_sitemap()
 
     summary = {
         "familyPages": len(family_paths),

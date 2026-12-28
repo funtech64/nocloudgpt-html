@@ -133,7 +133,8 @@ class PublicWebsiteStage1Tests(unittest.TestCase):
     def test_static_urls_present_in_sitemap(self) -> None:
         root = ET.parse(ROOT / "sitemap.xml").getroot()
         urls = {node.text for node in root.findall(".//{*}loc")}
-        for path in ("/", "/software.html", "/services.html", "/contact.html", "/pricing.html", "/models/"):
+        self.assertNotIn("https://nocloudgpt.com/models/", urls)
+        for path in ("/", "/software.html", "/services.html", "/contact.html", "/pricing.html"):
             with self.subTest(path=path):
                 self.assertIn("https://nocloudgpt.com" + path, urls)
 
