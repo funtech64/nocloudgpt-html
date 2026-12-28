@@ -45,10 +45,10 @@ class SitemapCanonicalTests(unittest.TestCase):
                     p = p / "index.html"
                 self.assertTrue(p.is_file(), f"missing source file for {u}")
 
-    def test_aliases_remain_accessible_as_files_but_only_canonicals_listed(self):
+    def test_moved_sources_remain_on_disk_and_out_of_sitemap(self):
         for path in MOVED_ALIASES:
             with self.subTest(path=path):
-                self.assertIn(SITE + path, self.urls)
+                self.assertNotIn(SITE + path, self.urls)
                 self.assertNotIn(SITE + path + "index.html", self.urls)
                 file = ROOT / path.lstrip("/") / "index.html"
                 parser = Head()
@@ -59,11 +59,15 @@ class SitemapCanonicalTests(unittest.TestCase):
         for path in (*STALE, "/models/model/kimi-k2.5/", "/models/model/minimax-m2.5/"):
             self.assertNotIn(SITE + path, self.urls)
 
-    def test_educational_backlink_targets_preserved(self):
-        for path in ("/", "/models/", "/pricing.html", "/models/pricing.html",
-                     "/models/quote.html", "/software.html", "/services.html",
-                     "/contact.html"):
-            self.assertIn(SITE + path, self.urls)
+    def test_only_retained_canonical_pages_are_submitted(self):
+        retained = ("/", "/pricing.html", "/software.html", "/services.html", "/contact.html")
+        self.assertEqual(set(self.urls), {SITE + p for p in retained})
+        for path in retained:
+            with self.subTest(path=path):
+                page = ROOT / (path.lstrip("/") or "index.html")
+                parser = Head()
+                parser.feed(page.read_text(encoding="utf-8"))
+                self.assertEqual(parser.canonical, [SITE + path])
 
 if __name__ == "__main__":
     unittest.main()

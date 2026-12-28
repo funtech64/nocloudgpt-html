@@ -54,20 +54,11 @@ class CatalogBuildTests(unittest.TestCase):
             self.assertIn("noindex", page.read_text(encoding="utf-8"))
             self.assertIn("Temporarily unavailable", page.read_text(encoding="utf-8"))
 
-    def test_seo_eligible_in_sitemap(self) -> None:
-        families = json.loads((CATALOG / "index" / "families.json").read_text(encoding="utf-8"))
-        models = json.loads((CATALOG / "index" / "models.json").read_text(encoding="utf-8"))
+    def test_migrated_catalog_is_not_readvertised(self) -> None:
         sitemap = ET.parse(ROOT / "sitemap.xml")
         locs = {el.text for el in sitemap.findall(".//{*}loc")}
-
-        sample_family = next(f for f in families if f.get("seoEligible"))
-        self.assertIn(f"https://nocloudgpt.com/models/{sample_family['slug']}/", locs)
-
-        sample_model = next(m for m in models if m.get("seoEligible") and not m.get("noindex"))
-        self.assertIn(
-            f"https://nocloudgpt.com/models/model/{sample_model['canonicalSlug']}/",
-            locs,
-        )
+        self.assertIn("https://nocloudgpt.com/", locs)
+        self.assertFalse(any("/models/" in loc for loc in locs))
 
     def test_catalog_landing_has_search(self) -> None:
         html = (ROOT / "models" / "index.html").read_text(encoding="utf-8")
