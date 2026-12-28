@@ -1,0 +1,28 @@
+# The old source and its tests stay in Git for recovery. Never serve them.
+# Cloudflare handles the redirects before any request reaches this origin.
+# Keep the domain bound to this project and serve robots.txt only.
+readme_index:
+  enabled: false
+exclude:
+  - .github
+  - .gitignore
+  - AGENT.md
+  - LLM-Ask
+  - PUBLIC-WEBSITE-ART-DIRECTION.md
+  - README.md
+  - SEO-SITEMAP-AUDIT.md
+  - brand
+  - contact.html
+  - favicon.svg
+  - index.html
+  - models
+  - package.json
+  - pricing.html
+  - scripts
+  - services.html
+  - sitemap.xml
+  - software.html
+  - sophia1
+  - styles.css
+  - zz
+  - RETIREMENT.md
